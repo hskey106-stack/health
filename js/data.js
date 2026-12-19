@@ -295,47 +295,80 @@ window.DEFAULT_SHOP_ITEMS = [
     category: 'avatar',
     name: '하얀 의사 가운',
     icon: '🥼',
-    price: 400,
-    description: '프로필 아바타를 의사 가운으로 꾸밀 수 있습니다.'
+    price: 200,
+    description: '깔끔한 하얀 의사 가운 아바타입니다.'
   },
   {
     id: 'avatar_kit',
     category: 'avatar',
     name: '황금 구급가방',
     icon: '🧰',
-    price: 600,
-    description: '프로필 아바타에 황금 구급가방 배지를 장착합니다.'
+    price: 300,
+    description: '든든한 구급가방 배지를 장착합니다.'
   },
   {
     id: 'avatar_hero',
     category: 'avatar',
     name: '보건 히어로 망토',
     icon: '🦸',
-    price: 1000,
-    description: '진정한 보건 히어로의 상징! 특별 아바타 아이콘을 해금합니다.'
-  }
+    price: 500,
+    description: '진정한 보건 히어로의 상징!'
+  },
+  { id: 'avatar_04', category: 'avatar', name: '명예 보건선생님', icon: '🧑‍⚕️', price: 350, description: '우리반 건강을 지키는 명예 보건쌤!' },
+  { id: 'avatar_05', category: 'avatar', name: '청진기 마스터', icon: '🩺', price: 250, description: '심장 소리를 듣는 반짝이는 청진기.' },
+  { id: 'avatar_06', category: 'avatar', name: '비타민 캡슐', icon: '💊', price: 150, description: '매일매일 활력을 주는 비타민 요정.' },
+  { id: 'avatar_07', category: 'avatar', name: '튼튼 반창고', icon: '🩹', price: 150, description: '상처를 호~ 하고 낫게 해주는 반창고.' },
+  { id: 'avatar_08', category: 'avatar', name: '출동 구급차', icon: '🚑', price: 400, description: '삐뽀삐뽀! 빠르게 달려가는 구급차.' },
+  { id: 'avatar_09', category: 'avatar', name: '반짝 치아 요정', icon: '🦷', price: 200, description: '양치질을 열심히 하는 건치 히어로.' },
+  { id: 'avatar_10', category: 'avatar', name: '버블 손씻기', icon: '🧼', price: 150, description: '30초 손씻기 대장 비누 거품!' },
+  { id: 'avatar_11', category: 'avatar', name: '노담 병아리', icon: '🐣', price: 150, description: '귀여운 노담 병아리 아바타.' },
+  { id: 'avatar_12', category: 'avatar', name: '튼튼 강아지', icon: '🐶', price: 200, description: '씩씩하고 활발한 강아지 친구.' },
+  { id: 'avatar_13', category: 'avatar', name: '노담 고양이', icon: '🐱', price: 200, description: '새침하지만 다정한 노담캣!' },
+  { id: 'avatar_14', category: 'avatar', name: '노담 곰돌이', icon: '🐻', price: 250, description: '포근하고 든든한 노담이 곰돌이.' },
+  { id: 'avatar_15', category: 'avatar', name: '점프 토끼', icon: '🐰', price: 250, description: '깡총깡총 줄넘기 잘하는 토끼.' },
+  { id: 'avatar_16', category: 'avatar', name: '판다 대장', icon: '🐼', price: 300, description: '대나무처럼 튼튼한 판다.' },
+  { id: 'avatar_17', category: 'avatar', name: '여우 탐정', icon: '🦊', price: 350, description: '건강 퀴즈를 척척 맞히는 여우 탐정.' },
+  { id: 'avatar_18', category: 'avatar', name: '호랑이 기운', icon: '🐯', price: 400, description: '어흥! 넘치는 에너지의 호랑이.' },
+  { id: 'avatar_19', category: 'avatar', name: '사자 왕자', icon: '🦁', price: 450, description: '용감하게 건강을 지키는 백수의 왕.' },
+  { id: 'avatar_20', category: 'avatar', name: '초록 개구리', icon: '🐸', price: 200, description: '비 오는 날에도 신나는 개구리.' },
+  { id: 'avatar_21', category: 'avatar', name: '행복 펭귄', icon: '🐧', price: 300, description: '뒤뚱뒤뚱 귀여운 남극 펭귄.' },
+  { id: 'avatar_22', category: 'avatar', name: '코알라 잠꾸러기', icon: '🐨', price: 300, description: '충분한 수면의 중요성을 아는 코알라.' },
+  { id: 'avatar_23', category: 'avatar', name: '무지개 유니콘', icon: '🦄', price: 700, description: '반짝이는 뿔을 가진 환상의 유니콘!' },
+  { id: 'avatar_24', category: 'avatar', name: '튼튼 공룡', icon: '🦖', price: 600, description: '크앙! 엄청나게 튼튼한 티라노.' },
+  { id: 'avatar_25', category: 'avatar', name: '바다 돌고래', icon: '🐬', price: 400, description: '푸른 바다를 헤엄치는 영리한 돌고래.' },
+  { id: 'avatar_26', category: 'avatar', name: '아기 나비', icon: '🦋', price: 350, description: '화사하게 날아다니는 예쁜 나비.' },
+  { id: 'avatar_27', category: 'avatar', name: '꿀벌 부지런', icon: '🐝', price: 250, description: '윙윙~ 부지런히 튼튼을 모으는 꿀벌.' },
+  { id: 'avatar_28', category: 'avatar', name: '우주 로켓', icon: '🚀', price: 500, description: '튼튼유니버스 우주로 날아가는 로켓!' },
+  { id: 'avatar_29', category: 'avatar', name: '외계인 친구', icon: '👽', price: 550, description: '우주에서 건강을 배우러 온 친구.' },
+  { id: 'avatar_30', category: 'avatar', name: '미래 로봇', icon: '🤖', price: 600, description: '건강 데이터를 분석하는 AI 로봇.' },
+  { id: 'avatar_31', category: 'avatar', name: '반짝 별님', icon: '🌟', price: 450, description: '밤하늘처럼 반짝이는 스타 아바타.' },
+  { id: 'avatar_32', category: 'avatar', name: '일곱빛깔 무지개', icon: '🌈', price: 500, description: '마음이 따뜻해지는 무지개 배지.' },
+  { id: 'avatar_33', category: 'avatar', name: '태양 에너지', icon: '☀️', price: 400, description: '비타민 D를 선물하는 따뜻한 태양.' },
+  { id: 'avatar_34', category: 'avatar', name: '초승달 요정', icon: '🌙', price: 450, description: '꿀잠을 지켜주는 포근한 달님.' },
+  { id: 'avatar_35', category: 'avatar', name: '행운 네잎클로버', icon: '🍀', price: 350, description: '퀴즈 정답의 행운을 부르는 클로버.' },
+  { id: 'avatar_36', category: 'avatar', name: '벚꽃 엔딩', icon: '🌸', price: 300, description: '봄바람처럼 기분 좋은 벚꽃.' },
+  { id: 'avatar_37', category: 'avatar', name: '달콤 사과', icon: '🍎', price: 200, description: '아침 사과는 금! 건강한 사과.' },
+  { id: 'avatar_38', category: 'avatar', name: '상큼 딸기', icon: '🍓', price: 250, description: '비타민 C가 듬뿍 들어있는 딸기.' },
+  { id: 'avatar_39', category: 'avatar', name: '시원한 수박', icon: '🍉', price: 250, description: '여름 수분 보충 최고 수박!' },
+  { id: 'avatar_40', category: 'avatar', name: '튼튼 브로콜리', icon: '🥦', price: 200, description: '편식 없이 골고루 먹는 채소 대장.' },
+  { id: 'avatar_41', category: 'avatar', name: '축구왕 슛돌이', icon: '⚽', price: 350, description: '운동장에서 땀 흘리는 체력왕.' },
+  { id: 'avatar_42', category: 'avatar', name: '농구 덩크슛', icon: '🏀', price: 350, description: '키가 쑥쑥 자라는 농구 히어로.' },
+  { id: 'avatar_43', category: 'avatar', name: '수영 돌핀', icon: '🏊', price: 400, description: '물놀이 안전 수칙을 완벽히 아는 선수.' },
+  { id: 'avatar_44', category: 'avatar', name: '자전거 라이더', icon: '🚴', price: 400, description: '안전모 착용 필수! 자전거 라이더.' },
+  { id: 'avatar_45', category: 'avatar', name: '금메달 챔피언', icon: '🏅', price: 800, description: '최고의 성실함을 보여주는 금메달.' },
+  { id: 'avatar_46', category: 'avatar', name: '우승 트로피', icon: '🏆', price: 1000, description: '우리반 퀴즈왕의 상징 트로피!' },
+  { id: 'avatar_47', category: 'avatar', name: '마법사 모자', icon: '🧙', price: 750, description: '건강 마법을 부리는 신비한 마법사.' },
+  { id: 'avatar_48', category: 'avatar', name: '천사 날개', icon: '👼', price: 900, description: '친구들을 잘 도와주는 마음씨 천사.' },
+  { id: 'avatar_49', category: 'avatar', name: '블루 다이아몬드', icon: '💎', price: 1200, description: '변치 않는 건강 가치, 다이아몬드.' },
+  { id: 'avatar_50', category: 'avatar', name: '전설의 황금 왕관', icon: '👑', price: 1500, description: '튼튼유니버스 최고 명예의 황금 왕관!' }
 ];
 
 window.DEFAULT_COUPONS = [
   {
-    id: 'cp_seat',
-    name: '원하는 자리 1일 선택권',
-    icon: '💺',
-    price: 800,
-    description: '보건실/수업 시간 원하는 자리에 앉을 수 있는 쿠폰'
-  },
-  {
-    id: 'cp_time',
-    name: '자유시간 5분 쿠폰',
-    icon: '⏰',
-    price: 1200,
-    description: '수업 마무리 시간 5분 자유시간 또는 보드게임권'
-  },
-  {
-    id: 'cp_snack',
-    name: '튼튼 건강 간식 교환권',
-    icon: '🍎',
-    price: 1500,
-    description: '선생님이 준비한 건강한 간식과 교환할 수 있는 쿠폰'
+    id: 'cp_tenten',
+    name: '텐텐 교환권',
+    icon: '🍬',
+    price: 100,
+    description: '선생님이 준비한 맛있는 텐텐과 교환할 수 있는 쿠폰'
   }
 ];

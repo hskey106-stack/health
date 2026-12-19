@@ -339,8 +339,8 @@
       </div>
 
       <div class="card" style="margin-bottom: 18px;">
-        <div class="card-title">🎭 아바타 코스튬</div>
-        <div class="grid-3">
+        <div class="card-title">🎭 아바타 코스튬 (${avatars.length}종)</div>
+        <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px;">
           ${avatars.map((item) => {
             const owned = student.ownedAvatars.includes(item.id);
             const equipped = student.equippedAvatar === item.icon;

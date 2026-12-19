@@ -94,6 +94,15 @@
         if (!parsed.session.activeCategory) parsed.session.activeCategory = '전체';
         if (!parsed.session.teacherPin) parsed.session.teacherPin = 'teacher1234';
       }
+      if (parsed && (!Array.isArray(parsed.shopItems) || parsed.shopItems.length <= 6)) {
+        parsed.shopItems = JSON.parse(JSON.stringify(window.DEFAULT_SHOP_ITEMS));
+      }
+      if (parsed && Array.isArray(parsed.coupons)) {
+        const hasOldDefault = parsed.coupons.some((c) => c.id === 'cp_seat' || c.id === 'cp_time' || c.id === 'cp_snack');
+        if (hasOldDefault) {
+          parsed.coupons = JSON.parse(JSON.stringify(window.DEFAULT_COUPONS));
+        }
+      }
       return parsed;
     } catch (e) {
       return createInitialState();
