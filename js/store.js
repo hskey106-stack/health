@@ -1,4 +1,4 @@
-// localStorage 기반 상태 관리 및 BroadcastChannel 실시간 탭 동기화
+// localStorage + Supabase 실시간 동기화 및 교사 인증 상태 관리
 
 (function () {
   const STORAGE_KEY = 'teunteun_hero_state_v1';
@@ -6,6 +6,15 @@
 
   const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel(CHANNEL_NAME) : null;
   const listeners = new Set();
+
+  // Supabase 초기화
+  const cfg = window.SUPABASE_CONFIG || {};
+  const hasCloudConfig = Boolean(cfg.url && cfg.anonKey && window.supabase);
+  const sb = hasCloudConfig ? window.supabase.createClient(cfg.url, cfg.anonKey) : null;
+
+  let currentTeacherUser = null;
+  let localTeacherUnlocked = false;
+  let cloudReady = false;
 
   function createInitialState() {
     return {
@@ -15,14 +24,14 @@
         feverMode: false,
         gameMode: 'live', // 'live' | 'practice'
         activeCategory: '전체',
+        teacherPin: 'teacher1234',
         season: 1
       },
       levels: JSON.parse(JSON.stringify(window.DEFAULT_LEVELS)),
       questions: JSON.parse(JSON.stringify(window.DEFAULT_QUESTIONS)),
       shopItems: JSON.parse(JSON.stringify(window.DEFAULT_SHOP_ITEMS)),
       coupons: JSON.parse(JSON.stringify(window.DEFAULT_COUPONS)),
-      students: {
-        // 데모용 샘플 학생 2명
+      students: hasCloudConfig ? {} : {
         '101_김튼튼': {
           id: '101_김튼튼',
           studentNo: '101',
@@ -68,9 +77,7 @@
           bestLevelRecord: 1
         }
       },
-      questionStats: {
-        // qId: { attempts, correct }
-      }
+      questionStats: {}
     };
   }
 
@@ -83,8 +90,9 @@
         return init;
       }
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.session && !parsed.session.activeCategory) {
-        parsed.session.activeCategory = '전체';
+      if (parsed && parsed.session) {
+        if (!parsed.session.activeCategory) parsed.session.activeCategory = '전체';
+        if (!parsed.session.teacherPin) parsed.session.teacherPin = 'teacher1234';
       }
       return parsed;
     } catch (e) {
@@ -94,14 +102,14 @@
 
   let state = loadState();
 
-  function saveState(broadcast = true) {
+  function saveLocal(broadcast = true) {
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       if (broadcast && channel) {
         channel.postMessage({ type: 'STATE_UPDATED', ts: Date.now() });
       }
     } catch (e) {
-      console.error('Failed to save state:', e);
+      console.error('Failed to save local state:', e);
     }
     notify();
   }
@@ -132,6 +140,211 @@
     }
   });
 
+  // === Supabase 변환 및 동기화 헬퍼 ===
+  function mapStudentFromDb(row) {
+    return {
+      id: row.id,
+      studentNo: row.student_no,
+      name: row.name,
+      teunteun: row.teunteun || 0,
+      totalEarned: row.total_earned || 0,
+      level: row.level || 1,
+      streak: row.streak || 0,
+      maxStreak: row.max_streak || 0,
+      correctCount: row.correct_count || 0,
+      totalAnswered: row.total_answered || 0,
+      categoryStats: row.category_stats || {},
+      wrongQuestionIds: row.wrong_question_ids || [],
+      inventory: row.inventory || { boost_5050: 0, boost_shield: 0, boost_double: 0 },
+      ownedAvatars: row.owned_avatars || [],
+      equippedAvatar: row.equipped_avatar || '🌱',
+      couponRequests: row.coupon_requests || [],
+      bestLevelRecord: row.best_level_record || 1
+    };
+  }
+
+  function mapStudentToDb(s) {
+    return {
+      id: s.id,
+      student_no: s.studentNo,
+      name: s.name,
+      teunteun: s.teunteun,
+      total_earned: s.totalEarned,
+      level: s.level,
+      streak: s.streak,
+      max_streak: s.maxStreak,
+      correct_count: s.correctCount,
+      total_answered: s.totalAnswered,
+      category_stats: s.categoryStats,
+      wrong_question_ids: s.wrongQuestionIds,
+      inventory: s.inventory,
+      owned_avatars: s.ownedAvatars,
+      equipped_avatar: s.equippedAvatar,
+      coupon_requests: s.couponRequests,
+      best_level_record: s.bestLevelRecord || 1,
+      updated_at: new Date().toISOString()
+    };
+  }
+
+  async function syncClassConfigToCloud() {
+    if (!sb) return;
+    const payload = {
+      id: 'default',
+      pin: state.session.pin,
+      class_name: state.session.className,
+      fever_mode: state.session.feverMode,
+      game_mode: state.session.gameMode,
+      active_category: state.session.activeCategory || '전체',
+      season: state.session.season,
+      levels: state.levels,
+      questions: state.questions,
+      shop_items: state.shopItems,
+      coupons: state.coupons,
+      updated_at: new Date().toISOString()
+    };
+    const { error } = await sb.from('class_config').upsert(payload);
+    if (error) console.error('Supabase class_config sync error:', error);
+  }
+
+  async function syncStudentToCloud(studentId) {
+    if (!sb) return;
+    const s = state.students[studentId];
+    if (!s) return;
+    const { error } = await sb.from('students').upsert(mapStudentToDb(s));
+    if (error) console.error('Supabase student sync error:', error);
+  }
+
+  async function syncQuestionStatToCloud(qId) {
+    if (!sb) return;
+    const st = state.questionStats[qId];
+    if (!st) return;
+    const { error } = await sb.from('question_stats').upsert({
+      question_id: qId,
+      attempts: st.attempts,
+      correct: st.correct
+    });
+    if (error) console.error('Supabase question_stats sync error:', error);
+  }
+
+  async function initCloud() {
+    if (!sb) return;
+    try {
+      const { data: authData } = await sb.auth.getSession();
+      currentTeacherUser = authData?.session?.user || null;
+
+      sb.auth.onAuthStateChange((_event, session) => {
+        currentTeacherUser = session?.user || null;
+        if (currentTeacherUser) {
+          // 교사가 처음 로그인했을 때 class_config가 비어 있으면 초기값 업로드
+          ensureCloudConfigSeeded();
+        }
+        notify();
+      });
+
+      await fetchAllCloudData();
+      subscribeRealtime();
+      cloudReady = true;
+      notify();
+    } catch (e) {
+      console.error('Supabase init error:', e);
+    }
+  }
+
+  async function ensureCloudConfigSeeded() {
+    if (!sb || !currentTeacherUser) return;
+    const { data } = await sb.from('class_config').select('id').eq('id', 'default').maybeSingle();
+    if (!data) {
+      await syncClassConfigToCloud();
+    }
+  }
+
+  async function fetchAllCloudData() {
+    if (!sb) return;
+    const [cfgRes, stuRes, statRes] = await Promise.all([
+      sb.from('class_config').select('*').eq('id', 'default').maybeSingle(),
+      sb.from('students').select('*'),
+      sb.from('question_stats').select('*')
+    ]);
+
+    if (cfgRes.data) {
+      const c = cfgRes.data;
+      state.session = {
+        ...state.session,
+        pin: c.pin,
+        className: c.class_name,
+        feverMode: c.fever_mode,
+        gameMode: c.game_mode,
+        activeCategory: c.active_category || '전체',
+        season: c.season
+      };
+      if (Array.isArray(c.levels) && c.levels.length > 0) state.levels = c.levels;
+      if (Array.isArray(c.questions) && c.questions.length > 0) state.questions = c.questions;
+      if (Array.isArray(c.shop_items) && c.shop_items.length > 0) state.shopItems = c.shop_items;
+      if (Array.isArray(c.coupons) && c.coupons.length > 0) state.coupons = c.coupons;
+    }
+
+    if (Array.isArray(stuRes.data)) {
+      const map = {};
+      stuRes.data.forEach((row) => {
+        map[row.id] = mapStudentFromDb(row);
+      });
+      state.students = map;
+    }
+
+    if (Array.isArray(statRes.data)) {
+      const qMap = {};
+      statRes.data.forEach((row) => {
+        qMap[row.question_id] = { attempts: row.attempts, correct: row.correct };
+      });
+      state.questionStats = qMap;
+    }
+
+    saveLocal(false);
+  }
+
+  function subscribeRealtime() {
+    if (!sb) return;
+    sb.channel('teunteun-realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'class_config' }, (payload) => {
+        const c = payload.new;
+        if (!c) return;
+        state.session = {
+          ...state.session,
+          pin: c.pin,
+          className: c.class_name,
+          feverMode: c.fever_mode,
+          gameMode: c.game_mode,
+          activeCategory: c.active_category || '전체',
+          season: c.season
+        };
+        if (Array.isArray(c.levels) && c.levels.length > 0) state.levels = c.levels;
+        if (Array.isArray(c.questions) && c.questions.length > 0) state.questions = c.questions;
+        if (Array.isArray(c.shop_items) && c.shop_items.length > 0) state.shopItems = c.shop_items;
+        if (Array.isArray(c.coupons) && c.coupons.length > 0) state.coupons = c.coupons;
+        saveLocal(false);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'students' }, (payload) => {
+        if (payload.eventType === 'DELETE' && payload.old) {
+          delete state.students[payload.old.id];
+        } else if (payload.new) {
+          state.students[payload.new.id] = mapStudentFromDb(payload.new);
+        }
+        saveLocal(false);
+      })
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'question_stats' }, (payload) => {
+        if (payload.eventType === 'DELETE' && payload.old) {
+          delete state.questionStats[payload.old.question_id];
+        } else if (payload.new) {
+          state.questionStats[payload.new.question_id] = {
+            attempts: payload.new.attempts,
+            correct: payload.new.correct
+          };
+        }
+        saveLocal(false);
+      })
+      .subscribe();
+  }
+
   function getLevelInfo(levelNum) {
     const found = state.levels.find((l) => l.level === levelNum);
     return found || state.levels[state.levels.length - 1];
@@ -152,6 +365,39 @@
     },
     getLevelInfo,
     getStreakMultiplier,
+    isCloudEnabled: () => Boolean(sb),
+    isCloudReady: () => cloudReady,
+    getTeacherUser: () => currentTeacherUser,
+    isTeacherAuthenticated: () => (sb ? Boolean(currentTeacherUser) : localTeacherUnlocked),
+
+    // 교사 인증
+    signInTeacher: async (email, password) => {
+      if (sb) {
+        const { data, error } = await sb.auth.signInWithPassword({ email, password });
+        if (error) {
+          return { ok: false, error: '이메일 또는 비밀번호가 올바르지 않습니다.' };
+        }
+        currentTeacherUser = data.user;
+        await ensureCloudConfigSeeded();
+        await fetchAllCloudData();
+        return { ok: true };
+      }
+      const expected = state.session.teacherPin || 'teacher1234';
+      if (password !== expected) {
+        return { ok: false, error: '교사 비밀번호가 올바르지 않습니다.' };
+      }
+      localTeacherUnlocked = true;
+      return { ok: true };
+    },
+
+    signOutTeacher: async () => {
+      if (sb) {
+        await sb.auth.signOut();
+        currentTeacherUser = null;
+      }
+      localTeacherUnlocked = false;
+      notify();
+    },
 
     // 학생 로그인 / 자동 등록
     loginStudent: (pin, studentNo, name) => {
@@ -185,7 +431,8 @@
           couponRequests: [],
           bestLevelRecord: 1
         };
-        saveState();
+        saveLocal();
+        syncStudentToCloud(id);
       }
       return { ok: true, studentId: id };
     },
@@ -223,13 +470,11 @@
         const streakMult = getStreakMultiplier(student.streak);
         const feverMult = state.session.feverMode ? 2 : 1;
         const doubleMult = options.useDouble ? 2 : 1;
-        const levelPassiveBonus = 1 + (student.level - 1) * 0.05; // 레벨당 +5% 보너스
+        const levelPassiveBonus = 1 + (student.level - 1) * 0.05;
 
         earned = Math.round(base * streakMult * feverMult * doubleMult * levelPassiveBonus);
         student.teunteun += earned;
         student.totalEarned += earned;
-
-        // 오답 노트에 있던 문제면 유지하되 복습은 별도 처리
       } else {
         if (options.useShield && student.inventory.boost_shield > 0) {
           student.inventory.boost_shield -= 1;
@@ -246,20 +491,21 @@
         student.inventory.boost_double -= 1;
       }
 
-      saveState();
+      saveLocal();
+      syncStudentToCloud(studentId);
+      syncQuestionStatToCloud(q.id);
       return { earned, shieldUsed, streak: student.streak };
     },
 
-    // 50:50 힌트 소모
     consumeHint: (studentId) => {
       const student = state.students[studentId];
       if (!student || (student.inventory.boost_5050 || 0) <= 0) return false;
       student.inventory.boost_5050 -= 1;
-      saveState();
+      saveLocal();
+      syncStudentToCloud(studentId);
       return true;
     },
 
-    // 오답 노트 복습 정답 처리
     recordReviewAnswer: (studentId, questionId, isCorrect) => {
       const student = state.students[studentId];
       if (!student) return { earned: 0 };
@@ -269,12 +515,12 @@
         student.teunteun += earned;
         student.totalEarned += earned;
         student.wrongQuestionIds = student.wrongQuestionIds.filter((id) => id !== questionId);
-        saveState();
+        saveLocal();
+        syncStudentToCloud(studentId);
       }
       return { earned };
     },
 
-    // 레벨업 (튼튼 소모 -> Lv 상승)
     levelUpStudent: (studentId) => {
       const student = state.students[studentId];
       if (!student) return { ok: false, error: '학생 정보를 찾을 수 없습니다.' };
@@ -291,11 +537,11 @@
         student.bestLevelRecord = student.level;
       }
       const nextInfo = getLevelInfo(student.level);
-      saveState();
+      saveLocal();
+      syncStudentToCloud(studentId);
       return { ok: true, newLevel: student.level, levelInfo: nextInfo };
     },
 
-    // 상점 아이템 구매
     buyShopItem: (studentId, itemId) => {
       const student = state.students[studentId];
       const item = state.shopItems.find((i) => i.id === itemId);
@@ -313,7 +559,8 @@
         student.ownedAvatars.push(item.id);
         student.equippedAvatar = item.icon;
       }
-      saveState();
+      saveLocal();
+      syncStudentToCloud(studentId);
       return { ok: true, item };
     },
 
@@ -321,10 +568,10 @@
       const student = state.students[studentId];
       if (!student) return;
       student.equippedAvatar = icon;
-      saveState();
+      saveLocal();
+      syncStudentToCloud(studentId);
     },
 
-    // 학급 쿠폰 교환 신청
     requestCoupon: (studentId, couponId) => {
       const student = state.students[studentId];
       const coupon = state.coupons.find((c) => c.id === couponId);
@@ -338,17 +585,19 @@
         couponId: coupon.id,
         name: coupon.name,
         icon: coupon.icon,
-        status: 'pending', // 'pending' | 'approved'
+        status: 'pending',
         requestedAt: new Date().toLocaleString('ko-KR')
       });
-      saveState();
+      saveLocal();
+      syncStudentToCloud(studentId);
       return { ok: true, coupon };
     },
 
     // === 교사용 기능 ===
     updateSession: (patch) => {
       state.session = { ...state.session, ...patch };
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
     },
 
     adjustTeunteun: (studentId, amount) => {
@@ -356,15 +605,17 @@
       if (!student) return;
       student.teunteun = Math.max(0, student.teunteun + amount);
       if (amount > 0) student.totalEarned += amount;
-      saveState();
+      saveLocal();
+      syncStudentToCloud(studentId);
     },
 
     adjustAllTeunteun: (amount) => {
       Object.values(state.students).forEach((s) => {
         s.teunteun = Math.max(0, s.teunteun + amount);
         if (amount > 0) s.totalEarned += amount;
+        syncStudentToCloud(s.id);
       });
-      saveState();
+      saveLocal();
     },
 
     approveCoupon: (studentId, reqId) => {
@@ -373,7 +624,8 @@
       const req = student.couponRequests.find((r) => r.reqId === reqId);
       if (req) {
         req.status = 'approved';
-        saveState();
+        saveLocal();
+        syncStudentToCloud(studentId);
       }
     },
 
@@ -383,7 +635,8 @@
         id: 'q_' + Date.now() + '_' + Math.floor(Math.random() * 1000)
       };
       state.questions.unshift(newQ);
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
       return newQ;
     },
 
@@ -394,13 +647,15 @@
         id: `q_${baseTs}_${idx}_${Math.floor(Math.random() * 1000)}`
       }));
       state.questions = [...created, ...state.questions];
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
       return created.length;
     },
 
     deleteQuestion: (qId) => {
       state.questions = state.questions.filter((q) => q.id !== qId);
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
     },
 
     addCoupon: (coupon) => {
@@ -408,20 +663,23 @@
         ...coupon,
         id: 'cp_' + Date.now()
       });
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
     },
 
     deleteCoupon: (couponId) => {
       state.coupons = state.coupons.filter((c) => c.id !== couponId);
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
     },
 
     updateLevels: (newLevels) => {
       state.levels = newLevels;
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
     },
 
-    resetSeason: (keepBestRecord = true) => {
+    resetSeason: async (keepBestRecord = true) => {
       state.session.season += 1;
       Object.values(state.students).forEach((s) => {
         if (keepBestRecord) {
@@ -438,14 +696,22 @@
         s.categoryStats = {};
         s.wrongQuestionIds = [];
         s.couponRequests = [];
+        syncStudentToCloud(s.id);
       });
       state.questionStats = {};
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
+      if (sb) {
+        await sb.from('question_stats').delete().neq('question_id', '');
+      }
     },
 
     resetAllDemoData: () => {
       state = createInitialState();
-      saveState();
+      saveLocal();
+      syncClassConfigToCloud();
     }
   };
+
+  initCloud();
 })();

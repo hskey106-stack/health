@@ -6,6 +6,7 @@
   let newQType = 'choice';
 
   function renderHud(state) {
+    const isCloud = window.Store.isCloudEnabled();
     return `
       <div class="brand">
         <img src="assets/teacher-badge.jpg" alt="튼튼유니버스" class="brand-avatar" />
@@ -13,9 +14,10 @@
         <span class="brand-badge">교사 관리자 · 시즌 ${state.session.season}</span>
       </div>
       <div class="hud-group">
+        <span class="hud-pill">${isCloud ? '☁️ 실시간 연동 중' : '💻 로컬 모드'}</span>
         <span class="hud-pill">방 코드(PIN): <strong>${state.session.pin}</strong></span>
         ${state.session.feverMode ? '<span class="hud-pill fever">🔥 피버 타임 ON</span>' : ''}
-        <button class="btn btn-outline btn-sm" onclick="window.App.logout()">역할 선택으로</button>
+        <button class="btn btn-outline btn-sm" onclick="window.App.logout()">로그아웃</button>
       </div>
     `;
   }
@@ -80,6 +82,12 @@
               }).join('')}
             </select>
           </div>
+          ${!window.Store.isCloudEnabled() ? `
+            <div class="form-group">
+              <label>교사 로그인 비밀번호 (로컬 모드)</label>
+              <input id="inp-teacher-pin" type="password" class="input" value="${state.session.teacherPin || 'teacher1234'}" />
+            </div>
+          ` : ''}
           <button class="btn btn-primary" id="btn-save-session">설정 저장</button>
         </div>
 
@@ -94,8 +102,10 @@
             </button>
             <button class="btn btn-secondary" id="btn-all-bonus">+100 튼튼 전체 지급</button>
           </div>
-          <div style="font-size: 0.88rem; color: var(--text-muted);">
-            💡 팁: 새 브라우저 탭에서 <code>index.html</code>을 열어 학생으로 입장하면 실시간 동기화를 바로 테스트할 수 있습니다.
+          <div style="font-size: 0.86rem; color: var(--text-muted); background: var(--surface-alt); padding: 10px 12px; border-radius: 10px;">
+            ${window.Store.isCloudEnabled()
+              ? '☁️ <strong>Supabase 클라우드 연동 활성:</strong> 학생 기기와 실시간으로 동기화됩니다. (교사 전용 주소: <code>?teacher=1</code>)'
+              : '💡 <strong>로컬 모드 실행 중:</strong> 여러 기기(태블릿/PC)를 실시간 연동하려면 <code>supabase-schema.sql</code>을 실행한 뒤 <code>js/supabase-config.js</code>에 URL과 Key를 입력하세요.'}
           </div>
         </div>
       </div>
@@ -559,12 +569,17 @@
     const saveSess = document.getElementById('btn-save-session');
     if (saveSess) {
       saveSess.onclick = () => {
-        window.Store.updateSession({
+        const patch = {
           className: document.getElementById('inp-class-name').value.trim() || '우리반 보건교실',
           pin: document.getElementById('inp-pin').value.trim() || '2026',
           gameMode: document.getElementById('sel-game-mode').value,
           activeCategory: document.getElementById('sel-active-category').value || '전체'
-        });
+        };
+        const tPinEl = document.getElementById('inp-teacher-pin');
+        if (tPinEl && tPinEl.value.trim()) {
+          patch.teacherPin = tPinEl.value.trim();
+        }
+        window.Store.updateSession(patch);
         window.App.toast('수업 세션 설정을 저장했습니다.');
       };
     }

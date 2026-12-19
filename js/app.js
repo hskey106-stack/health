@@ -1,4 +1,4 @@
-// 앱 라우팅, 랜딩 화면, 토스트 및 모달 관리
+// 앱 라우팅, 랜딩 화면, 교사 인증 모달, 토스트 관리
 
 (function () {
   let currentRole = null; // null | 'student' | 'teacher'
@@ -26,13 +26,80 @@
     document.getElementById('modal-backdrop').classList.add('hidden');
   }
 
+  function openTeacherLoginModal() {
+    if (window.Store.isTeacherAuthenticated()) {
+      currentRole = 'teacher';
+      currentStudentId = null;
+      render();
+      return;
+    }
+
+    const isCloud = window.Store.isCloudEnabled();
+    showModal(`
+      <div>
+        <div style="display:flex; align-items:center; gap:12px; margin-bottom:14px;">
+          <img src="assets/teacher-char.jpg" alt="보건쌤" class="feedback-char-img" />
+          <div>
+            <h3 style="font-size:1.2rem; font-weight:900;">👩‍🏫 교사 전용 로그인</h3>
+            <p style="font-size:0.85rem; color:var(--text-muted); margin:0;">
+              ${isCloud ? 'Supabase 교사 계정으로 로그인하세요.' : '교사 비밀번호를 입력하세요. (기본값: teacher1234)'}
+            </p>
+          </div>
+        </div>
+        ${isCloud ? `
+          <div class="form-group">
+            <label>교사 이메일</label>
+            <input id="t-login-email" type="email" class="input" placeholder="teacher@school.kr" />
+          </div>
+        ` : ''}
+        <div class="form-group">
+          <label>비밀번호</label>
+          <input id="t-login-pw" type="password" class="input" placeholder="비밀번호 입력" />
+        </div>
+        <div id="t-login-err" style="color:var(--danger); font-size:0.85rem; font-weight:700; margin-bottom:10px;"></div>
+        <div style="display:flex; gap:8px; justify-content:flex-end;">
+          <button class="btn btn-outline" onclick="window.App.closeModal()">취소</button>
+          <button class="btn btn-primary" id="btn-t-login-submit">로그인</button>
+        </div>
+      </div>
+    `);
+
+    const submitBtn = document.getElementById('btn-t-login-submit');
+    const pwInput = document.getElementById('t-login-pw');
+    const handleSubmit = async () => {
+      const email = isCloud ? document.getElementById('t-login-email').value.trim() : '';
+      const pw = pwInput.value;
+      submitBtn.disabled = true;
+      submitBtn.textContent = '확인 중...';
+      const res = await window.Store.signInTeacher(email, pw);
+      if (!res.ok) {
+        document.getElementById('t-login-err').textContent = res.error;
+        submitBtn.disabled = false;
+        submitBtn.textContent = '로그인';
+        return;
+      }
+      closeModal();
+      currentRole = 'teacher';
+      currentStudentId = null;
+      toast('교사 대시보드에 로그인했습니다.');
+      render();
+    };
+
+    submitBtn.onclick = handleSubmit;
+    pwInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') handleSubmit();
+    });
+    setTimeout(() => (isCloud ? document.getElementById('t-login-email') : pwInput).focus(), 50);
+  }
+
   function renderLanding() {
     const state = window.Store.getState();
     const topBar = document.getElementById('top-bar');
     topBar.classList.add('hidden');
     topBar.innerHTML = '';
 
-    const demoStudents = Object.values(state.students).slice(0, 4);
+    const isCloud = window.Store.isCloudEnabled();
+    const demoStudents = !isCloud ? Object.values(state.students).slice(0, 4) : [];
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
@@ -47,12 +114,17 @@
           </div>
         </div>
 
-        <div class="role-grid">
+        <div style="max-width: 480px; margin: 0 auto; text-align: left;">
           <div class="card">
-            <div class="card-title">🎒 학생으로 입장하기</div>
+            <div class="card-title">
+              <span>🎒 학생으로 입장하기</span>
+              <span class="badge ${isCloud ? 'badge-green' : 'badge-blue'}">
+                ${isCloud ? '☁️ 실시간 학급 연동' : '💻 로컬 모드'}
+              </span>
+            </div>
             <div class="form-group">
               <label>방 코드 (PIN)</label>
-              <input id="login-pin" class="input" value="${state.session.pin}" placeholder="선생님이 알려준 4자리 코드" />
+              <input id="login-pin" class="input" value="${state.session.pin}" placeholder="선생님이 알려준 코드" />
             </div>
             <div class="grid-2" style="gap: 10px;">
               <div class="form-group">
@@ -80,22 +152,10 @@
             ` : ''}
           </div>
 
-          <div class="card" style="display:flex; flex-direction:column; justify-content:space-between;">
-            <div>
-              <div class="card-title">👩‍🏫 교사 관리 대시보드</div>
-              <div class="teacher-mascot-box">
-                <img src="assets/teacher-char.jpg" alt="보건쌤 캐릭터" class="teacher-mascot-img" />
-                <p style="color: var(--text-muted); font-size: 0.9rem; margin: 0;">
-                  수업 세션(PIN) 운영, 보건 문제 출제·엑셀 업로드, 피버 타임(튼튼 2배) 발동 및 학습평가 리포트를 관리합니다.
-                </p>
-              </div>
-              <div style="background: var(--surface-alt); padding: 12px 14px; border-radius: 10px; font-size: 0.88rem; margin-bottom: 18px;">
-                <div>📌 현재 학급: <strong>${state.session.className}</strong></div>
-                <div>🔑 입장 코드: <strong>${state.session.pin}</strong></div>
-                <div>📚 등록 문제: <strong>${state.questions.length}문항</strong></div>
-              </div>
-            </div>
-            <button class="btn btn-secondary btn-lg" id="btn-teacher-login">교사 대시보드 열기 →</button>
+          <div style="text-align: center; margin-top: 18px;">
+            <button id="btn-teacher-login" style="background:none; border:none; color:var(--text-muted); font-size:0.84rem; cursor:pointer; text-decoration:underline;">
+              👩‍🏫 교사 전용 로그인
+            </button>
           </div>
         </div>
       </div>
@@ -125,24 +185,29 @@
       };
     });
 
-    document.getElementById('btn-teacher-login').onclick = () => {
-      currentRole = 'teacher';
-      currentStudentId = null;
-      render();
-    };
+    document.getElementById('btn-teacher-login').onclick = openTeacherLoginModal;
   }
 
   function render() {
     if (currentRole === 'student' && currentStudentId) {
       window.StudentView.render(currentStudentId);
     } else if (currentRole === 'teacher') {
+      if (!window.Store.isTeacherAuthenticated()) {
+        currentRole = null;
+        renderLanding();
+        openTeacherLoginModal();
+        return;
+      }
       window.TeacherView.render();
     } else {
       renderLanding();
     }
   }
 
-  function logout() {
+  async function logout() {
+    if (currentRole === 'teacher') {
+      await window.Store.signOutTeacher();
+    }
     currentRole = null;
     currentStudentId = null;
     render();
@@ -166,5 +231,9 @@
       if (e.target === backdrop) closeModal();
     });
     render();
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('teacher') === '1') {
+      openTeacherLoginModal();
+    }
   });
 })();
