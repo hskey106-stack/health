@@ -864,66 +864,91 @@ body.landing-mode .main-content {
 }
 
 .landing-fullscreen {
-  position: relative;
   width: 100%;
   min-height: 100vh;
-  background-image: url('assets/landing-bg.jpg');
-  background-size: cover;
-  background-position: center center;
-  background-repeat: no-repeat;
+  background: linear-gradient(180deg, #2596f3 0%, #7dd3fc 48%, #bef264 100%);
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  padding: 36px 5vw;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.landing-canvas {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  background-image: url('assets/landing-bg.jpg');
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
 }
 
 .landing-login-slot {
-  width: 100%;
-  max-width: 390px;
+  position: absolute;
+  left: 65.2%;
+  top: 23.2%;
+  width: 30.4%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  margin-top: 28px;
 }
 
 .landing-login-card {
   width: 100%;
-  background: rgba(255, 255, 255, 0.96);
-  backdrop-filter: blur(8px);
+  background: #ffffff;
   border: 3px solid #60a5fa;
-  border-radius: 24px;
-  padding: 24px 22px;
-  box-shadow: 0 20px 50px rgba(15, 23, 42, 0.25);
+  border-radius: 22px;
+  padding: clamp(14px, 1.5vw, 22px) clamp(14px, 1.6vw, 22px);
+  box-shadow: 0 16px 38px rgba(15, 23, 42, 0.2);
   text-align: left;
 }
 
+.landing-login-card .form-group {
+  margin-bottom: clamp(8px, 0.9vw, 13px);
+}
+
+.landing-login-card .input {
+  padding: clamp(7px, 0.65vw, 10px) 12px;
+  font-size: clamp(0.84rem, 0.95vw, 0.95rem);
+}
+
 .landing-teacher-link {
-  margin-top: 12px;
-  background: rgba(255, 255, 255, 0.9);
-  border: 1.5px solid #bfdbfe;
+  margin-top: clamp(8px, 0.8vw, 14px);
+  background: #ffffff;
+  border: 2px solid #93c5fd;
   border-radius: 999px;
-  padding: 6px 16px;
+  padding: 6px 18px;
   color: var(--text);
   font-size: 0.84rem;
   font-weight: 800;
   cursor: pointer;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
   transition: all 0.15s ease;
 }
 
 .landing-teacher-link:hover {
-  background: #ffffff;
+  background: var(--primary-light);
   border-color: var(--primary);
   color: var(--primary-dark);
 }
 
 @media (max-width: 768px) {
   .landing-fullscreen {
+    padding: 20px 14px;
+    background-image: url('assets/landing-bg.jpg');
+    background-size: cover;
+    background-position: 30% center;
+  }
+  .landing-canvas {
+    width: 100%;
+    aspect-ratio: auto;
+    background-image: none;
+    display: flex;
     justify-content: center;
-    padding: 24px 16px;
-    background-position: 35% center;
   }
   .landing-login-slot {
-    margin-top: 60px;
+    position: static;
+    width: 100%;
+    max-width: 400px;
   }
 }

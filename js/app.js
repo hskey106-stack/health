@@ -104,32 +104,34 @@
     const main = document.getElementById('main-content');
     main.innerHTML = `
       <div class="landing-fullscreen">
-        <div class="landing-login-slot">
-          <div class="landing-login-card">
-            <div class="card-title" style="margin-bottom: 14px;">
-              <span>🎒 학생으로 입장하기</span>
-              <span class="badge ${isCloud ? 'badge-green' : 'badge-blue'}">
-                ${isCloud ? '☁️ 실시간 학급 연동' : '💻 로컬 모드'}
-              </span>
+        <div class="landing-canvas">
+          <div class="landing-login-slot">
+            <div class="landing-login-card">
+              <div class="card-title" style="margin-bottom: 12px;">
+                <span>🎒 학생으로 입장하기</span>
+                <span class="badge ${isCloud ? 'badge-green' : 'badge-blue'}">
+                  ${isCloud ? '☁️ 실시간 학급 연동' : '💻 로컬 모드'}
+                </span>
+              </div>
+              <div class="form-group">
+                <label>방 코드 (PIN)</label>
+                <input id="login-pin" class="input" value="${state.session.pin}" placeholder="선생님이 알려준 코드" />
+              </div>
+              <div class="form-group">
+                <label>번호</label>
+                <input id="login-no" class="input" placeholder="예: 1" />
+              </div>
+              <div class="form-group">
+                <label>이름</label>
+                <input id="login-name" class="input" placeholder="예: 박보건(반드시 자신의 이름을 입력하세요)" />
+              </div>
+              <button class="btn btn-primary btn-lg" id="btn-student-login" style="margin-top: 4px;">게임 입장하기 →</button>
             </div>
-            <div class="form-group">
-              <label>방 코드 (PIN)</label>
-              <input id="login-pin" class="input" value="${state.session.pin}" placeholder="선생님이 알려준 코드" />
-            </div>
-            <div class="form-group">
-              <label>번호</label>
-              <input id="login-no" class="input" placeholder="예: 1" />
-            </div>
-            <div class="form-group">
-              <label>이름</label>
-              <input id="login-name" class="input" placeholder="예: 박보건(반드시 자신의 이름을 입력하세요)" />
-            </div>
-            <button class="btn btn-primary btn-lg" id="btn-student-login" style="margin-top: 4px;">게임 입장하기 →</button>
-          </div>
 
-          <button id="btn-teacher-login" class="landing-teacher-link">
-            👩‍🏫 교사 전용 로그인
-          </button>
+            <button id="btn-teacher-login" class="landing-teacher-link">
+              👩‍🏫 교사 전용 로그인
+            </button>
+          </div>
         </div>
       </div>
     `;
