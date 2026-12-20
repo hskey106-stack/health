@@ -97,85 +97,39 @@
     const topBar = document.getElementById('top-bar');
     topBar.classList.add('hidden');
     topBar.innerHTML = '';
+    document.body.classList.add('landing-mode');
 
     const isCloud = window.Store.isCloudEnabled();
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      <div class="landing-wrap" style="max-width: 940px;">
-        <div class="landing-hero">
-          <div class="hero-inner">
-            <img src="assets/teacher-badge.jpg" alt="보건쌤 심학초 엠블럼" class="hero-badge-img" />
-            <div>
-              <h1>💙 튼튼유니버스</h1>
-              <p>보건 문제를 풀고 <strong>튼튼</strong>을 벌어 레벨을 올리는 우리반 학습평가 게임</p>
+      <div class="landing-fullscreen">
+        <div class="landing-login-slot">
+          <div class="landing-login-card">
+            <div class="card-title" style="margin-bottom: 14px;">
+              <span>🎒 학생으로 입장하기</span>
+              <span class="badge ${isCloud ? 'badge-green' : 'badge-blue'}">
+                ${isCloud ? '☁️ 실시간 학급 연동' : '💻 로컬 모드'}
+              </span>
             </div>
-          </div>
-        </div>
-
-        <div class="supporters-banner">
-          <img src="assets/characters/supporters-group.png" alt="노담튼튼서포터즈 친구들" class="supporters-banner-img" />
-          <span class="supporters-caption">✨ 노담튼튼서포터즈 친구들과 함께 건강 퀴즈에 도전해요!</span>
-        </div>
-
-        <div class="landing-stage">
-          <div class="char-side-col">
-            <div class="char-card">
-              <img src="assets/characters/nodam-ping.jpg" alt="노담핑" />
-              <div class="char-card-name">💖 노담핑</div>
-              <div class="char-card-bubble">"오늘도 튼튼 모아볼까?"</div>
+            <div class="form-group">
+              <label>방 코드 (PIN)</label>
+              <input id="login-pin" class="input" value="${state.session.pin}" placeholder="선생님이 알려준 코드" />
             </div>
-            <div class="char-card">
-              <img src="assets/characters/teunteuni.jpg" alt="튼트니" />
-              <div class="char-card-name">💚 튼트니</div>
-              <div class="char-card-bubble">"연속 정답이면 보너스!"</div>
+            <div class="form-group">
+              <label>번호</label>
+              <input id="login-no" class="input" placeholder="예: 1" />
             </div>
+            <div class="form-group">
+              <label>이름</label>
+              <input id="login-name" class="input" placeholder="예: 박보건(반드시 자신의 이름을 입력하세요)" />
+            </div>
+            <button class="btn btn-primary btn-lg" id="btn-student-login" style="margin-top: 4px;">게임 입장하기 →</button>
           </div>
 
-          <div style="text-align: left;">
-            <div class="card">
-              <div class="card-title">
-                <span>🎒 학생으로 입장하기</span>
-                <span class="badge ${isCloud ? 'badge-green' : 'badge-blue'}">
-                  ${isCloud ? '☁️ 실시간 학급 연동' : '💻 로컬 모드'}
-                </span>
-              </div>
-              <div class="form-group">
-                <label>방 코드 (PIN)</label>
-                <input id="login-pin" class="input" value="${state.session.pin}" placeholder="선생님이 알려준 코드" />
-              </div>
-              <div class="grid-2" style="gap: 10px;">
-                <div class="form-group">
-                  <label>번호</label>
-                  <input id="login-no" class="input" placeholder="예: 1" />
-                </div>
-                <div class="form-group">
-                  <label>이름</label>
-                  <input id="login-name" class="input" placeholder="예: 박보건(반드시 자신의 이름을 입력하세요)" />
-                </div>
-              </div>
-              <button class="btn btn-primary btn-lg" id="btn-student-login">게임 입장하기 →</button>
-            </div>
-
-            <div style="text-align: center; margin-top: 16px;">
-              <button id="btn-teacher-login" style="background:none; border:none; color:var(--text-muted); font-size:0.84rem; cursor:pointer; text-decoration:underline;">
-                👩‍🏫 교사 전용 로그인
-              </button>
-            </div>
-          </div>
-
-          <div class="char-side-col">
-            <div class="char-card">
-              <img src="assets/characters/nodam-bear.png" alt="노담이" />
-              <div class="char-card-name">🐻 노담이</div>
-              <div class="char-card-bubble">"튼튼 모아 레벨업 하자!"</div>
-            </div>
-            <div class="char-card">
-              <img src="assets/characters/damst.jpg" alt="담스트" />
-              <div class="char-card-name">✋ 담스트</div>
-              <div class="char-card-bubble">"건강 상식 마스터 도전!"</div>
-            </div>
-          </div>
+          <button id="btn-teacher-login" class="landing-teacher-link">
+            👩‍🏫 교사 전용 로그인
+          </button>
         </div>
       </div>
     `;
@@ -200,6 +154,7 @@
 
   function render() {
     if (currentRole === 'student' && currentStudentId) {
+      document.body.classList.remove('landing-mode');
       window.StudentView.render(currentStudentId);
     } else if (currentRole === 'teacher') {
       if (!window.Store.isTeacherAuthenticated()) {
@@ -208,6 +163,7 @@
         openTeacherLoginModal();
         return;
       }
+      document.body.classList.remove('landing-mode');
       window.TeacherView.render();
     } else {
       renderLanding();
