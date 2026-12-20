@@ -1,4 +1,4 @@
-// 학생용 화면: 보건 퀴즈 게임, 레벨업, 튼튼 상점, 오답 노트, 학급 랭킹
+// 학생용 화면: 보건 퀴즈 게임, 레벨업, 튼튼샵, 오답 노트, 학급 랭킹
 
 (function () {
   let activeTab = 'play'; // 'play' | 'level' | 'shop' | 'review' | 'rank'
@@ -25,19 +25,38 @@
     `;
   }
 
-  function renderTabs(student) {
+  function renderSidebar(student, state) {
+    const lvInfo = window.Store.getLevelInfo(student.level);
+    const currentAvatar = student.equippedAvatar || lvInfo.icon;
+    const equippedItem = (state.shopItems || []).find(
+      (item) => item.category === 'avatar' && item.icon === currentAvatar
+    );
     const wrongCount = student.wrongQuestionIds.length;
     const tabs = [
       { id: 'play', label: '🎮 보건 게임' },
       { id: 'level', label: '⬆️ 레벨업 & 지갑' },
-      { id: 'shop', label: '🛒 튼튼 상점' },
-      { id: 'review', label: `📝 오답 노트${wrongCount > 0 ? ` (${wrongCount})` : ''}` },
+      { id: 'shop', label: '🛒 튼튼샵' },
+      { id: 'review', label: '📝 오답 노트', badge: wrongCount > 0 ? wrongCount : null },
       { id: 'rank', label: '🏆 학급 랭킹' }
     ];
     return `
-      <div class="tabs">
-        ${tabs.map((t) => `<button class="tab-btn ${activeTab === t.id ? 'active' : ''}" data-tab="${t.id}">${t.label}</button>`).join('')}
-      </div>
+      <aside class="student-sidebar">
+        <div class="sidebar-avatar-card">
+          <div class="sidebar-avatar-circle" title="튼튼샵에서 아바타를 바꿀 수 있어요!">${currentAvatar}</div>
+          <div class="sidebar-avatar-name">${student.studentNo} ${student.name}</div>
+          <div class="sidebar-avatar-item">
+            ${equippedItem ? equippedItem.name : `Lv.${student.level} ${lvInfo.title}`}
+          </div>
+        </div>
+        <nav class="vertical-nav" aria-label="학생 주 메뉴">
+          ${tabs.map((t) => `
+            <button class="vnav-btn ${activeTab === t.id ? 'active' : ''}" data-tab="${t.id}">
+              <span>${t.label}</span>
+              ${t.badge ? `<span class="badge ${activeTab === t.id ? 'badge-blue' : 'badge-red'}" style="${activeTab === t.id ? 'background:#fff; color:var(--primary-dark);' : ''}">${t.badge}</span>` : ''}
+            </button>
+          `).join('')}
+        </nav>
+      </aside>
     `;
   }
 
@@ -670,7 +689,14 @@
       else if (activeTab === 'review') bodyHtml = renderReviewTab(student, state);
       else if (activeTab === 'rank') bodyHtml = renderRankTab(student, state);
 
-      main.innerHTML = renderTabs(student) + bodyHtml;
+      main.innerHTML = `
+        <div class="student-layout">
+          ${renderSidebar(student, state)}
+          <section class="student-content">
+            ${bodyHtml}
+          </section>
+        </div>
+      `;
       bindEvents(studentId);
     }
   };
