@@ -2,6 +2,7 @@
 
 (function () {
   let activeTab = 'play'; // 'play' | 'level' | 'shop' | 'review' | 'rank'
+  let activeShopSlot = 'all';
   let quizSession = null; // { questions, index, answered, selectedIdx, eliminatedIndices, useDouble, useShield, sessionEarned, sessionCorrect, feedback }
   let selectedCategory = '전체';
   let reviewState = {}; // qId -> { selectedIdx, result }
@@ -12,7 +13,7 @@
     return `
       <div class="brand">
         <img src="assets/teacher-badge.jpg" alt="튼튼유니버스" class="brand-avatar" />
-        <span>${student.equippedAvatar || lvInfo.icon} 튼튼유니버스</span>
+        <span>튼튼유니버스</span>
         <span class="brand-badge">${student.studentNo} ${student.name}</span>
       </div>
       <div class="hud-group">
@@ -27,10 +28,11 @@
 
   function renderSidebar(student, state) {
     const lvInfo = window.Store.getLevelInfo(student.level);
-    const currentAvatar = student.equippedAvatar || lvInfo.icon;
-    const equippedItem = (state.shopItems || []).find(
-      (item) => item.category === 'avatar' && item.icon === currentAvatar
-    );
+    const parts = student.equippedParts || {};
+    const avatarSvg = window.AvatarRenderer
+      ? window.AvatarRenderer.renderSvg(parts, 108)
+      : (student.equippedAvatar || '🧑');
+    const equippedCount = Object.values(parts).filter(Boolean).length;
     const wrongCount = student.wrongQuestionIds.length;
     const tabs = [
       { id: 'play', label: '🎮 보건 게임' },
@@ -42,10 +44,10 @@
     return `
       <aside class="student-sidebar">
         <div class="sidebar-avatar-card">
-          <div class="sidebar-avatar-circle" title="튼튼샵에서 아바타를 바꿀 수 있어요!">${currentAvatar}</div>
+          <div class="sidebar-avatar-circle" title="튼튼샵에서 옷·신발·모자·가방·가발·악세사리를 입혀보세요!">${avatarSvg}</div>
           <div class="sidebar-avatar-name">${student.studentNo} ${student.name}</div>
           <div class="sidebar-avatar-item">
-            ${equippedItem ? equippedItem.name : `Lv.${student.level} ${lvInfo.title}`}
+            ${equippedCount > 0 ? `✨ 코디 ${equippedCount}개 착용 중` : `Lv.${student.level} ${lvInfo.title}`}
           </div>
         </div>
         <nav class="vertical-nav" aria-label="학생 주 메뉴">
@@ -260,8 +262,8 @@
         <div class="card">
           <div class="card-title">🌟 내 성장 현황</div>
           <div style="display:flex; align-items:center; gap:16px; margin-bottom: 18px;">
-            <div style="font-size: 3.2rem; background: var(--primary-light); width:78px; height:78px; border-radius:20px; display:flex; align-items:center; justify-content:center;">
-              ${student.equippedAvatar || curLv.icon}
+            <div style="background: var(--primary-light); width:78px; height:90px; border-radius:20px; display:flex; align-items:center; justify-content:center; padding:4px;">
+              ${window.AvatarRenderer ? window.AvatarRenderer.renderSvg(student.equippedParts, 64) : (student.equippedAvatar || curLv.icon)}
             </div>
             <div>
               <div style="font-size: 1.35rem; font-weight: 900;">Lv.${student.level} ${curLv.title}</div>
@@ -358,22 +360,38 @@
       </div>
 
       <div class="card" style="margin-bottom: 18px;">
-        <div class="card-title">🎭 아바타 코스튬 (${avatars.length}종)</div>
+        <div class="card-title">
+          <span>🎭 아바타 코스튬 (${avatars.length}종)</span>
+        </div>
+        <div class="tabs" style="margin-bottom: 14px;">
+          ${(window.AVATAR_SLOTS || []).map((slot) => `
+            <button class="tab-btn ${activeShopSlot === slot.id ? 'active' : ''}" data-shop-slot="${slot.id}" style="padding: 7px 14px; font-size: 0.85rem;">
+              ${slot.label}
+            </button>
+          `).join('')}
+        </div>
         <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)); gap: 12px;">
-          ${avatars.map((item) => {
+          ${avatars
+            .filter((item) => activeShopSlot === 'all' || item.slot === activeShopSlot)
+            .map((item) => {
             const owned = student.ownedAvatars.includes(item.id);
-            const equipped = student.equippedAvatar === item.icon;
+            const parts = student.equippedParts || {};
+            const equipped = item.slot ? parts[item.slot] === item.id : student.equippedAvatar === item.icon;
+            const slotObj = (window.AVATAR_SLOTS || []).find((s) => s.id === item.slot);
             return `
-              <div class="stat-card" style="justify-content:space-between;">
+              <div class="stat-card" style="justify-content:space-between; ${equipped ? 'border-color: var(--primary); background: var(--accent-light);' : ''}">
                 <div>
-                  <div style="font-size: 2rem; margin-bottom: 6px;">${item.icon}</div>
-                  <div style="font-weight: 800; font-size: 1.05rem;">${item.name}</div>
-                  <p style="font-size: 0.85rem; color: var(--text-muted); margin: 6px 0 12px;">${item.description}</p>
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <span style="font-size: 1.9rem;">${item.icon}</span>
+                    ${slotObj ? `<span class="badge badge-blue">${slotObj.label}</span>` : ''}
+                  </div>
+                  <div style="font-weight: 800; font-size: 1rem;">${item.name}</div>
+                  <p style="font-size: 0.82rem; color: var(--text-muted); margin: 6px 0 12px;">${item.description}</p>
                 </div>
                 ${owned
-                  ? `<button class="btn ${equipped ? 'btn-secondary' : 'btn-outline'} btn-sm" style="width:100%;" data-equip-avatar="${item.icon}" ${equipped ? 'disabled' : ''}>
-                      ${equipped ? '✓ 장착 중' : '장착하기'}
-                    </button>`
+                  ? (equipped
+                      ? `<button class="btn btn-outline btn-sm" style="width:100%;" data-unequip-slot="${item.slot}">✓ 착용 중 (해제)</button>`
+                      : `<button class="btn btn-secondary btn-sm" style="width:100%;" data-equip-part="${item.id}">장착하기</button>`)
                   : `<button class="btn btn-primary btn-sm" style="width:100%;" data-buy-item="${item.id}" ${student.teunteun < item.price ? 'disabled' : ''}>
                       ${item.price.toLocaleString()} 튼튼 구매
                     </button>`
@@ -615,20 +633,35 @@
       };
     }
 
-    // 상점 구매
-    document.querySelectorAll('[data-buy-item]').forEach((btn) => {
+    // 상점 슬롯 필터 & 구매/장착/해제
+    document.querySelectorAll('[data-shop-slot]').forEach((btn) => {
       btn.onclick = () => {
-        const res = window.Store.buyShopItem(studentId, btn.dataset.buyItem);
-        if (!res.ok) window.App.toast(res.error);
-        else window.App.toast(`${res.item.icon} ${res.item.name} 구매 완료!`);
+        activeShopSlot = btn.dataset.shopSlot;
         window.App.render();
       };
     });
 
-    document.querySelectorAll('[data-equip-avatar]').forEach((btn) => {
+    document.querySelectorAll('[data-buy-item]').forEach((btn) => {
       btn.onclick = () => {
-        window.Store.equipAvatar(studentId, btn.dataset.equipAvatar);
-        window.App.toast('아바타를 장착했습니다!');
+        const res = window.Store.buyShopItem(studentId, btn.dataset.buyItem);
+        if (!res.ok) window.App.toast(res.error);
+        else window.App.toast(`${res.item.icon} ${res.item.name} 구매 및 착용 완료!`);
+        window.App.render();
+      };
+    });
+
+    document.querySelectorAll('[data-equip-part]').forEach((btn) => {
+      btn.onclick = () => {
+        window.Store.equipAvatarPart(studentId, btn.dataset.equipPart);
+        window.App.toast('아바타에 코디를 적용했습니다!');
+        window.App.render();
+      };
+    });
+
+    document.querySelectorAll('[data-unequip-slot]').forEach((btn) => {
+      btn.onclick = () => {
+        window.Store.unequipAvatarPart(studentId, btn.dataset.unequipSlot);
+        window.App.toast('해당 부위를 해제했습니다.');
         window.App.render();
       };
     });

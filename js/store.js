@@ -94,8 +94,16 @@
         if (!parsed.session.activeCategory) parsed.session.activeCategory = '전체';
         if (!parsed.session.teacherPin) parsed.session.teacherPin = 'teacher1234';
       }
-      if (parsed && (!Array.isArray(parsed.shopItems) || parsed.shopItems.length <= 6)) {
+      const hasSlots = Array.isArray(parsed.shopItems) && parsed.shopItems.some((i) => i.category === 'avatar' && i.slot);
+      if (parsed && (!Array.isArray(parsed.shopItems) || parsed.shopItems.length <= 6 || !hasSlots)) {
         parsed.shopItems = JSON.parse(JSON.stringify(window.DEFAULT_SHOP_ITEMS));
+      }
+      if (parsed && parsed.students) {
+        Object.values(parsed.students).forEach((s) => {
+          if (!s.equippedParts) {
+            s.equippedParts = { hair: null, hat: null, outfit: null, shoes: null, bag: null, acc: null };
+          }
+        });
       }
       if (parsed && Array.isArray(parsed.coupons)) {
         const hasOldDefault = parsed.coupons.some((c) => c.id === 'cp_seat' || c.id === 'cp_time' || c.id === 'cp_snack');
@@ -151,6 +159,15 @@
 
   // === Supabase 변환 및 동기화 헬퍼 ===
   function mapStudentFromDb(row) {
+    let equippedParts = { hair: null, hat: null, outfit: null, shoes: null, bag: null, acc: null };
+    let equippedAvatar = row.equipped_avatar || '🧑';
+    if (typeof row.equipped_avatar === 'string' && row.equipped_avatar.startsWith('{')) {
+      try {
+        const parsed = JSON.parse(row.equipped_avatar);
+        equippedParts = { ...equippedParts, ...parsed };
+        equippedAvatar = '🧑';
+      } catch (e) {}
+    }
     return {
       id: row.id,
       studentNo: row.student_no,
@@ -166,13 +183,15 @@
       wrongQuestionIds: row.wrong_question_ids || [],
       inventory: row.inventory || { boost_5050: 0, boost_shield: 0, boost_double: 0 },
       ownedAvatars: row.owned_avatars || [],
-      equippedAvatar: row.equipped_avatar || '🌱',
+      equippedAvatar,
+      equippedParts,
       couponRequests: row.coupon_requests || [],
       bestLevelRecord: row.best_level_record || 1
     };
   }
 
   function mapStudentToDb(s) {
+    const partsJson = JSON.stringify(s.equippedParts || { hair: null, hat: null, outfit: null, shoes: null, bag: null, acc: null });
     return {
       id: s.id,
       student_no: s.studentNo,
@@ -188,7 +207,7 @@
       wrong_question_ids: s.wrongQuestionIds,
       inventory: s.inventory,
       owned_avatars: s.ownedAvatars,
-      equipped_avatar: s.equippedAvatar,
+      equipped_avatar: partsJson,
       coupon_requests: s.couponRequests,
       best_level_record: s.bestLevelRecord || 1,
       updated_at: new Date().toISOString()
@@ -436,7 +455,8 @@
           wrongQuestionIds: [],
           inventory: { boost_5050: 0, boost_shield: 0, boost_double: 0 },
           ownedAvatars: [],
-          equippedAvatar: '🌱',
+          equippedAvatar: '🧑',
+          equippedParts: { hair: null, hat: null, outfit: null, shoes: null, bag: null, acc: null },
           couponRequests: [],
           bestLevelRecord: 1
         };
@@ -566,11 +586,38 @@
         student.inventory[item.id] = (student.inventory[item.id] || 0) + 1;
       } else if (item.category === 'avatar') {
         student.ownedAvatars.push(item.id);
+        if (!student.equippedParts) {
+          student.equippedParts = { hair: null, hat: null, outfit: null, shoes: null, bag: null, acc: null };
+        }
+        if (item.slot) {
+          student.equippedParts[item.slot] = item.id;
+        }
         student.equippedAvatar = item.icon;
       }
       saveLocal();
       syncStudentToCloud(studentId);
       return { ok: true, item };
+    },
+
+    equipAvatarPart: (studentId, itemId) => {
+      const student = state.students[studentId];
+      const item = state.shopItems.find((i) => i.id === itemId);
+      if (!student || !item || !item.slot) return;
+      if (!student.equippedParts) {
+        student.equippedParts = { hair: null, hat: null, outfit: null, shoes: null, bag: null, acc: null };
+      }
+      student.equippedParts[item.slot] = item.id;
+      student.equippedAvatar = item.icon;
+      saveLocal();
+      syncStudentToCloud(studentId);
+    },
+
+    unequipAvatarPart: (studentId, slot) => {
+      const student = state.students[studentId];
+      if (!student || !student.equippedParts) return;
+      student.equippedParts[slot] = null;
+      saveLocal();
+      syncStudentToCloud(studentId);
     },
 
     equipAvatar: (studentId, icon) => {

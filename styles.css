@@ -763,16 +763,16 @@ th {
 }
 
 .sidebar-avatar-circle {
-  width: 88px;
-  height: 88px;
+  width: 124px;
+  height: 146px;
   margin: 0 auto 10px;
-  border-radius: 50%;
-  background: linear-gradient(135deg, #dbeafe 0%, #eff6ff 100%);
+  border-radius: 22px;
+  background: linear-gradient(180deg, #dbeafe 0%, #ffffff 100%);
   border: 3px solid var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 3.1rem;
+  padding: 6px;
   box-shadow: 0 6px 16px rgba(37, 99, 235, 0.14);
 }
 
