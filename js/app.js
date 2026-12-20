@@ -99,7 +99,6 @@
     topBar.innerHTML = '';
 
     const isCloud = window.Store.isCloudEnabled();
-    const demoStudents = !isCloud ? Object.values(state.students).slice(0, 4) : [];
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
@@ -147,28 +146,15 @@
               </div>
               <div class="grid-2" style="gap: 10px;">
                 <div class="form-group">
-                  <label>학번 / 번호</label>
-                  <input id="login-no" class="input" placeholder="예: 103" />
+                  <label>번호</label>
+                  <input id="login-no" class="input" placeholder="예: 1" />
                 </div>
                 <div class="form-group">
                   <label>이름</label>
-                  <input id="login-name" class="input" placeholder="예: 박보건" />
+                  <input id="login-name" class="input" placeholder="예: 박보건(반드시 자신의 이름을 입력하세요)" />
                 </div>
               </div>
               <button class="btn btn-primary btn-lg" id="btn-student-login">게임 입장하기 →</button>
-
-              ${demoStudents.length > 0 ? `
-                <div style="margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border);">
-                  <div style="font-size: 0.82rem; color: var(--text-muted); font-weight: 700; margin-bottom: 8px;">⚡ 빠른 체험 (기존 학생 선택)</div>
-                  <div style="display:flex; gap:8px; flex-wrap:wrap;">
-                    ${demoStudents.map((s) => `
-                      <button class="btn btn-outline btn-sm" data-quick-sid="${s.id}">
-                        ${s.equippedAvatar || '🌱'} ${s.studentNo} ${s.name} (Lv.${s.level})
-                      </button>
-                    `).join('')}
-                  </div>
-                </div>
-              ` : ''}
             </div>
 
             <div style="text-align: center; margin-top: 16px;">
@@ -208,15 +194,6 @@
       window.StudentView.resetSession();
       render();
     };
-
-    document.querySelectorAll('[data-quick-sid]').forEach((btn) => {
-      btn.onclick = () => {
-        currentRole = 'student';
-        currentStudentId = btn.dataset.quickSid;
-        window.StudentView.resetSession();
-        render();
-      };
-    });
 
     document.getElementById('btn-teacher-login').onclick = openTeacherLoginModal;
   }
